@@ -1,0 +1,831 @@
+{
+  "name": "Gmail AI phishing detector",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        32
+      ],
+      "id": "687f6c8e-b64c-484c-b682-386be05709cb",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "aedd71a8-bc5d-457e-8f56-3c2083b385d3",
+              "name": "Msg ID",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "24390550-8a02-4801-8b8a-c51bed2a862b",
+              "name": "Thread ID",
+              "value": "={{ $json.threadId }}",
+              "type": "string"
+            },
+            {
+              "id": "4d552a31-21ba-47e5-a1bd-ddde81678df6",
+              "name": "snippet",
+              "value": "={{ $json.snippet }}",
+              "type": "string"
+            },
+            {
+              "id": "f84ee6b8-8d3a-45e7-af05-0c821ea96024",
+              "name": "labels",
+              "value": "={{ $json.labels[0].id }}",
+              "type": "string"
+            },
+            {
+              "id": "22f97abe-4a16-43e2-b0b0-56be1c4a779a",
+              "name": "received time",
+              "value": "={{ $json.internalDate }}",
+              "type": "string"
+            },
+            {
+              "id": "b12f5c21-dd05-49f9-853b-2435533cf5f1",
+              "name": "has attachment",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "dotNotation": false
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        256,
+        32
+      ],
+      "id": "7e416fc9-ef3e-4415-92ab-8068a85b1f7f",
+      "name": "Cleaning Data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0cf0c18d-89aa-44ad-a4f2-1cf3c58f2e93",
+              "name": "sender",
+              "value": "={{ $('fetch Unread mails from GMAIL').item.json.From }}",
+              "type": "string"
+            },
+            {
+              "id": "ac77062b-1669-49dd-8898-fb7083cce121",
+              "name": "subject",
+              "value": "={{ $('fetch Unread mails from GMAIL').item.json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "215a2c2c-f5dc-4627-9a2c-186932e58e4a",
+              "name": "snippet",
+              "value": "={{ $('fetch Unread mails from GMAIL').item.json.snippet }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        32
+      ],
+      "id": "068e1347-9784-47e5-9a70-ae31889eacc7",
+      "name": "Additional Cleaning"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "filters": {
+          "q": "",
+          "readStatus": "unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        32
+      ],
+      "id": "7d3e7cfa-16d5-4852-91cb-dbeb9e602cbc",
+      "name": "fetch Unread mails from GMAIL",
+      "webhookId": "207ef985-9f14-4464-bca2-503ad8c640f3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "arTA4zXP6K2E3UKE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a phishing detection engine.\n\nAnalyze the email below and respond ONLY with valid JSON.\nDo NOT include explanations, markdown, or extra text.\n\nRequired JSON format:\n{\n  \"verdict\": \"phishing | benign | suspicious\",\n  \"confidence\": \"low | medium | high\",\n  \"reasons\": [ \"string\" ]\n}\n\nEmail details:\nSender: {{ $json.from }}\nSubject: {{ $json.subject }}\nSnippet: {{ $json.snippet }}\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -160,
+        272
+      ],
+      "id": "e0ae91f7-b565-4388-8597-afa05d78abe4",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "llama3:latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        512
+      ],
+      "id": "cb4f5c72-e948-4992-9b3d-7b6df520825f",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "b9h8bR75fAQAl58S",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "728a4554-a7c3-4a0c-93b0-7f37b94921f3",
+              "name": "attachement verdict",
+              "value": "Malicious",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1040,
+        528
+      ],
+      "id": "56249e90-5355-4bd9-8008-c1543dd4c935",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "455b160e-b958-44b3-b46d-b32137e123f1",
+              "name": "Attachment verdict",
+              "value": "Clean",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        592,
+        784
+      ],
+      "id": "158f7186-39e8-4823-a48e-0310bd2db38e",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "59804783-4417-44c6-bf81-129c6f384623",
+              "name": "Alert_Subject",
+              "value": "[ALERT] Phishing Email with Malicious Attachment Detected",
+              "type": "string"
+            },
+            {
+              "id": "871d598f-2bee-4a5b-b356-f23a89d7c96a",
+              "name": "=Alert_Body",
+              "value": "=🚨 PHISHING INCIDENT DETECTED 🚨  Sender: {{ $('Fetching Phishing Mail + Attachment').item.json.headers.from }} Subject:{{ $('Fetching Phishing Mail + Attachment').item.json.headers.subject }}  AI Verdict: Phishing VT Reputation : {{ $('Extract VT Verdict').item.json.VT_reputation }} Attachment SHA256:{{ $('HASH VALUE EXTRACTION').item.json.sha256 }}   Action Taken: - Email quarantined automatically - Attachment flagged as malicious  ",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1040,
+        688
+      ],
+      "id": "e281dc13-5233-4f0e-b0e4-1db2e5c22bb7",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8963e45e-8a36-47af-b1a4-af4b9d531295",
+              "name": "alert_subject",
+              "value": "attachment verdict : CLEAN",
+              "type": "string"
+            },
+            {
+              "id": "01265574-2bde-49fd-a41b-0b55580ad590",
+              "name": "alert_body",
+              "value": "Hash reputation is CLEAN",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        784
+      ],
+      "id": "a0106a89-90f0-4fbb-9df6-635aacb813fa",
+      "name": "Edit Fields4"
+    },
+    {
+      "parameters": {
+        "sendTo": "mr.praveen2kumar@gmail.com",
+        "subject": "={{ $json.alert_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.alert_body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        912
+      ],
+      "id": "1ee6d7bb-c7e0-49a9-9f77-7824a3e930fb",
+      "name": "Send a message",
+      "webhookId": "a66f3ea2-9f2a-4f78-8ebd-4500b88ca093",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "arTA4zXP6K2E3UKE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6afe890d-d4c3-4f0f-ab35-8d56c1e29516",
+              "leftValue": "={{ $json.sender }}",
+              "rightValue": "@gmail.com",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "525e78df-4f7d-4b1b-a370-523803e3fe8d",
+              "leftValue": "={{ $json.subject }}",
+              "rightValue": "urgent",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "6ab682df-d3c4-4e45-80c1-2c75cfe5a4b8",
+              "leftValue": "={{ $('Cleaning Data').item.json['has attachment'] }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        704,
+        32
+      ],
+      "id": "6413fd78-5d55-482b-a305-30918d9db21e",
+      "name": "Checks Unknown domains"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5eda8b88-a9ae-4b48-aa62-56c815de5607",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "phishing",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        160,
+        368
+      ],
+      "id": "b0f57446-194d-4a9a-b1fc-05fe539a2cc0",
+      "name": "Checks AI verdict"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $('fetch Unread mails from GMAIL').item.json.id }}",
+        "simple": false,
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        208
+      ],
+      "id": "85e11522-140d-4ef1-a8ff-717b64de4336",
+      "name": "Fetching Phishing Mail + Attachment",
+      "webhookId": "eaa8cd0f-ae23-4ab9-af61-489397e0e650",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "arTA4zXP6K2E3UKE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "type": "SHA256",
+        "binaryData": true,
+        "binaryPropertyName": "attachment_0",
+        "dataPropertyName": "sha256"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        816,
+        336
+      ],
+      "id": "1e184a4c-59f8-4219-aacc-1ae5af35e369",
+      "name": "HASH VALUE EXTRACTION"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.virustotal.com/api/v3/files/{{ $json.sha256 }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-apikey",
+              "value": "4610afddbd708c07fb3983a6598e35b36716fe6177c489bec5575a19dbd726a0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        432,
+        544
+      ],
+      "id": "559df07a-0794-4648-9b82-8657b84cf93b",
+      "name": "VirusTotal API call"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "22b63ef2-afbb-407d-954f-57f927eec252",
+              "name": "VT_malicious",
+              "value": "={{ $json.data.attributes.last_analysis_stats.malicious }}",
+              "type": "number"
+            },
+            {
+              "id": "13858a85-6a46-4c7e-a5ea-83189a940b08",
+              "name": "VT_Suspicious",
+              "value": "={{ $json.data.attributes.last_analysis_stats.suspicious }}",
+              "type": "number"
+            },
+            {
+              "id": "e94fc409-cd77-4480-8db0-e97ec8a360eb",
+              "name": "VT_reputation",
+              "value": "={{ $json.data.attributes.reputation }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        544
+      ],
+      "id": "42844b5b-fc09-4343-b816-e5b378d56f95",
+      "name": "Extract VT Verdict"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4b4d3637-0c19-4132-95f8-8f50e06a149d",
+              "leftValue": "={{ $json.VT_reputation }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        544
+      ],
+      "id": "6e78cc5d-29ef-4d1c-8d42-b5ddf3e1ce3c",
+      "name": "Check RiskScore"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Fetching Phishing Mail + Attachment').item.json.id }}",
+        "labelIds": [
+          "SPAM"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        688
+      ],
+      "id": "eb194d9f-3480-4ec7-99b5-03e9ee289157",
+      "name": "Quarantine + Mail Notification",
+      "webhookId": "c85b40c2-19e2-4062-b5c8-39167c252644",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "arTA4zXP6K2E3UKE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "END",
+        "height": 80,
+        "width": 150,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        48
+      ],
+      "typeVersion": 1,
+      "id": "6d6ba995-6a21-4807-97f9-6f6748bb57dc",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "END",
+        "height": 96,
+        "width": 150,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        336,
+        384
+      ],
+      "typeVersion": 1,
+      "id": "090582c5-1090-4915-a77d-1dcb9923eef6",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "END",
+        "height": 80,
+        "width": 150,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1104,
+        912
+      ],
+      "typeVersion": 1,
+      "id": "139e39c5-d983-4522-9ea1-48e0a11ebfb4",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "END",
+        "height": 80,
+        "width": 150,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1408,
+        688
+      ],
+      "typeVersion": 1,
+      "id": "bb8a5e7b-b84f-47c3-809e-20b491d7c6bf",
+      "name": "Sticky Note3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "fetch Unread mails from GMAIL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleaning Data": {
+      "main": [
+        [
+          {
+            "node": "Additional Cleaning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "fetch Unread mails from GMAIL": {
+      "main": [
+        [
+          {
+            "node": "Cleaning Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Additional Cleaning": {
+      "main": [
+        [
+          {
+            "node": "Checks Unknown domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Checks AI verdict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields4": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Quarantine + Mail Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checks Unknown domains": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Checks AI verdict": {
+      "main": [
+        [
+          {
+            "node": "Fetching Phishing Mail + Attachment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Fetching Phishing Mail + Attachment": {
+      "main": [
+        [
+          {
+            "node": "HASH VALUE EXTRACTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HASH VALUE EXTRACTION": {
+      "main": [
+        [
+          {
+            "node": "VirusTotal API call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VirusTotal API call": {
+      "main": [
+        [
+          {
+            "node": "Extract VT Verdict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract VT Verdict": {
+      "main": [
+        [
+          {
+            "node": "Check RiskScore",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check RiskScore": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Quarantine + Mail Notification": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": -1,
+    "availableInMCP": false
+  },
+  "versionId": "adfe6db1-536a-4cc9-8a06-8315d606d3e1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "363465de95e60579dd90a8e7d02a6a2fb61b1480a36a70686df93945675a5aa9"
+  },
+  "id": "vqsA1O7wnfrgXovz",
+  "tags": []
+}
